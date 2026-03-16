@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0f14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="安全下载精选 Android 应用，无需账号">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>应用商店</title>
+
+  <style>
+    /* ─── Reset & Tokens ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f14;
+      --s1:        #17171f;
+      --s2:        #1e1e28;
+      --s3:        #262634;
+      --border:    rgba(255,255,255,0.07);
+      --border2:   rgba(255,255,255,0.13);
+      --accent:    #4f8ef7;
+      --accent-d:  #1e50d4;
+      --purple:    #a78bfa;
+      --text:      #eeeef5;
+      --muted:     #7878a0;
+      --muted2:    #55557a;
+      --success:   #4ade80;
+      --warning:   #fbbf24;
+      --r:         16px;
+      --r-sm:      10px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ─── Sticky Top Area ─── */
+    #top-area {
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(15,15,20,0.85);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ─── Samsung Install Banner ─── */
+    #install-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: linear-gradient(90deg, rgba(79,142,247,0.15), rgba(167,139,250,0.10));
+      border-bottom: 1px solid rgba(79,142,247,0.2);
+    }
+    #install-banner.show { display: flex; }
+    .banner-icon { font-size: 22px; flex-shrink: 0; }
+    .banner-text { flex: 1; font-size: 13px; line-height: 1.45; }
+    .banner-text strong { color: var(--accent); }
+    #install-btn {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 20px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.2px;
+      transition: background 0.15s;
+    }
+    #install-btn:active { background: var(--accent-d); }
+
+    /* Samsung Internet 手动引导（fallback） */
+    #samsung-guide {
+      display: none;
+      padding: 10px 16px;
+      background: rgba(167,139,250,0.08);
+      border-bottom: 1px solid rgba(167,139,250,0.15);
+      font-size: 13px;
+      color: var(--purple);
+      line-height: 1.5;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    #samsung-guide.show { display: flex; }
+    .guide-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ─── Header ─── */
+    header {
+      padding: 18px 16px 12px;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .store-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-box {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .store-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+    .store-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+    .pwa-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(74,222,128,0.10);
+      border: 1px solid rgba(74,222,128,0.2);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 11px;
+      color: var(--success);
+      font-weight: 500;
+    }
+    .pwa-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--success);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── Search ─── */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    #search {
+      width: 100%;
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px 11px 40px;
+      font-size: 14px;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #search::placeholder { color: var(--muted2); }
+    #search:focus { border-color: rgba(79,142,247,0.45); }
+
+    /* ─── Category Pills ─── */
+    .cats {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 0 16px 14px;
+    }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat {
+      flex-shrink: 0;
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 15px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .cat.active {
+      background: rgba(79,142,247,0.15);
+      border-color: rgba(79,142,247,0.4);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .cat:active { opacity: 0.7; }
+
+    /* ─── Main Content ─── */
+    main { padding: 0 16px 100px; }
+
+    /* ─── Section Title ─── */
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin: 20px 0 12px;
+    }
+
+    /* ─── App Grid ─── */
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* ─── App Card ─── */
+    .app-card {
+      background: var(--s1);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s, background 0.2s;
+      cursor: default;
+    }
+    .app-card:active { background: var(--s2); border-color: var(--border2); }
+
+    .app-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 13px;
+      background: var(--s2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .app-info { flex: 1; min-width: 0; }
+    .app-name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .app-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .app-cat-tag {
+      background: var(--s3);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .app-size { font-size: 11px; color: var(--muted2); }
+
+    .stars {
+      font-size: 11px;
+      color: var(--warning);
+      letter-spacing: 1px;
+    }
+
+    /* ─── Download Button ─── */
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 12px;
+      background: rgba(79,142,247,0.12);
+      border: 1px solid rgba(79,142,247,0.25);
+      border-radius: 10px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .dl-btn:active { background: rgba(79,142,247,0.25); transform: scale(0.97); }
+    .dl-btn.downloading {
+      pointer-events: none;
+      color: var(--warning);
+      border-color: rgba(251,191,36,0.3);
+      background: rgba(251,191,36,0.08);
+    }
+    .dl-btn.done {
+      color: var(--success);
+      border-color: rgba(74,222,128,0.3);
+      background: rgba(74,222,128,0.08);
+    }
+
+    /* Progress bar inside button */
+    .dl-progress {
+      position: absolute;
+      left: 0; top: 0; height: 100%;
+      background: rgba(251,191,36,0.15);
+      width: 0%;
+      transition: width 0.4s ease;
+      border-radius: 10px;
+    }
+    .dl-btn-label { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; }
+
+    /* ─── App detail bottom sheet ─── */
+    #sheet-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 300;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    #sheet-overlay.show { display: block; }
+    #bottom-sheet {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 400;
+      background: var(--s1);
+      border-radius: 20px 20px 0 0;
+      border-top: 1px solid var(--border2);
+      padding: 0 20px 40px;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+      max-height: 85dvh;
+      overflow-y: auto;
+    }
+    #bottom-sheet.open { transform: translateY(0); }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: var(--s3);
+      border-radius: 2px;
+      margin: 12px auto 16px;
+    }
+    .sheet-icon-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .sheet-app-icon {
+      width: 70px;
+      height: 70px;
+      border-radius: 18px;
+      background: var(--s2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      border: 1px solid var(--border);
+    }
+    .sheet-app-name { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+    .sheet-app-dev { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .sheet-app-meta { font-size: 12px; color: var(--muted2); margin-top: 4px; }
+    .sheet-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin: 12px 0 20px;
+    }
+    .sheet-dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 14px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      letter-spacing: -0.2px;
+    }
+    .sheet-dl-btn:active { opacity: 0.85; }
+
+    /* ─── How-to Instructions (APK install guide) ─── */
+    #howto-banner {
+      display: none;
+      background: var(--s2);
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    #howto-banner.show { display: block; }
+    .howto-title { font-size: 13px; font-weight: 600; color: var(--warning); margin-bottom: 10px; }
+    .howto-steps { list-style: none; }
+    .howto-steps li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 5px 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .howto-num {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      background: var(--s3);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 1px;
+    }
+
+    /* ─── Empty state ─── */
+    #empty-state {
+      display: none;
+      text-align: center;
+      padding: 60px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    #empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; }
+
+    /* ─── Bottom Nav ─── */
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(15,15,20,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+      z-index: 150;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 4px 20px;
+      border-radius: 10px;
+      transition: color 0.15s;
+      background: none;
+      border: none;
+      font-family: inherit;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-item svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+</head>
+<body>
+
+<!-- ── Sticky top area ── -->
+<div id="top-area">
+
+  <!-- Samsung Internet install banner (beforeinstallprompt) -->
+  <div id="install-banner">
+    <div class="banner-icon">📲</div>
+    <div class="banner-text">
+      <strong>安装到桌面</strong>，像原生 App 一样使用，无需账号
+    </div>
+    <button id="install-btn">安装</button>
+  </div>
+
+  <!-- Fallback guide for Samsung Internet (shows if beforeinstallprompt not fired) -->
+  <div id="samsung-guide">
+    <div class="guide-icon">💡</div>
+    <div>
+      <strong style="color:var(--text)">添加到桌面：</strong>
+      点击三星浏览器右下角 <strong>「…」菜单</strong>
+      → 选择 <strong>「添加页面至」→「主屏幕」</strong>，
+      即可将商店安装为 App
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="header-row">
+      <div class="store-logo">
+        <div class="logo-box">🏪</div>
+        <div>
+          <div class="store-title">应用商店</div>
+          <div class="store-sub">Samsung Internet PWA</div>
+        </div>
+      </div>
+      <div class="pwa-badge">
+        <div class="pwa-dot"></div>
+        已就绪
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" fill="none"/>
+        <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <input id="search" type="search" placeholder="搜索应用…" autocomplete="off" inputmode="search">
+    </div>
+  </header>
+
+  <!-- Category pills -->
+  <div class="cats" id="cats">
+    <button class="cat active" data-cat="all">全部</button>
+    <button class="cat" data-cat="social">社交</button>
+    <button class="cat" data-cat="tools">工具</button>
+    <button class="cat" data-cat="media">媒体</button>
+    <button class="cat" data-cat="games">游戏</button>
+    <button class="cat" data-cat="finance">金融</button>
+  </div>
+</div>
+
+<!-- ── Main ── -->
+<main>
+
+  <!-- 首次下载 APK 引导说明 -->
+  <div id="howto-banner">
+    <div class="howto-title">⬇️ 下载完成后如何安装 APK？</div>
+    <ul class="howto-steps">
+      <li><span class="howto-num">1</span><span>点击三星浏览器底部通知栏里的 APK 文件</span></li>
+      <li><span class="howto-num">2</span><span>若弹出「允许安装未知应用」，点击「设置」→ 打开「允许来自此来源的应用」</span></li>
+      <li><span class="howto-num">3</span><span>返回并点击「安装」——完成！无需任何账号</span></li>
+    </ul>
+  </div>
+
+  <div class="section-title">精选应用</div>
+
+  <!-- App Grid — 示例数据，可自由增删 -->
+  <div class="app-grid" id="app-grid">
+
+    <div class="app-card" data-cat="social" data-name="微信" data-dev="腾讯" data-size="250MB" data-desc="中国最流行的即时通讯应用，支持语音视频通话、朋友圈、小程序等。" data-apk="apks/wechat.apk">
+      <div class="app-icon">💬</div>
+      <div class="app-info">
+        <div class="app-name">微信</div>
+        <div class="app-meta">
+          <span class="app-cat-tag">社交</span>
+          <span class="app-size">250 MB</span>
+        </div>
+        <div class="stars">★★★★★</div>
+      </div>
+      <a class="dl-btn" href="apks/wechat.apk" download="wechat.apk" onclick="onDownload(event, this)">
+        <div class="dl-progress"></div>
+        <div class="dl-btn-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          下载
+        </div>
+      </a>
+    </div>
+
+    <div class="app-card" data-cat="social" data-name="抖音" data-dev="字节跳动" data-size="180MB" data-desc="字节跳动旗下短视频平台，内容创作与发现的首选应用。" data-apk="apks/douyin.apk">
+      <div class="app-icon">🎵</div>
+      <div class="app-info">
+        <div class="app-name">抖音</div>
+        <div class="app-meta">
+          <span class="app-cat-tag">社交</span>
+          <span class="app-size">180 MB</span>
+        </div>
+        <div class="stars">★★★★☆</div>
+      </div>
+      <a class="dl-btn" href="apks/douyin.apk" download="douyin.apk" onclick="onDownload(event, this)">
+        <div class="dl-progress"></div>
+        <div class="dl-btn-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          下载
+        </div>
+      </a>
+    </div>
+
+    <div class="app-card" data-cat="tools" data-name="文件管理器" data-dev="开源" data-size="12MB" data-desc="轻量级文件管理器，支持局域网、FTP、云盘等，完全免费开源。" data-apk="apks/filemanager.apk">
+      <div class="app-icon">📁</div>
+      <div class="app-info">
+        <div class="app-name">文件管理器</div>
+        <div class="app-meta">
+          <span class="app-cat-tag">工具</span>
+          <span class="app-size">12 MB</span>
+        </div>
+        <div class="stars">★★★★★</div>
+      </div>
+      <a class="dl-btn" href="apks/filemanager.apk" download="filemanager.apk" onclick="onDownload(event, this)">
+        <div class="dl-progress"></div>
+        <div class="dl-btn-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          下载
+        </div>
+      </a>
+    </div>
+
+    <div class="app-card" data-cat="media" data-name="VLC 播放器" data-dev="VideoLAN" data-size="28MB" data-desc="全格式媒体播放器，支持几乎所有视频音频格式，完全免费无广告。" data-apk="apks/vlc.apk">
+      <div class="app-icon">🎬</div>
+      <div class="app-info">
+        <div class="app-name">VLC 播放器</div>
+        <div class="app-meta">
+          <span class="app-cat-tag">媒体</span>
+          <span class="app-size">28 MB</span>
+        </div>
+        <div class="stars">★★★★★</div>
+      </div>
+      <a class="dl-btn" href="apks/vlc.apk" download="vlc.apk" onclick="onDownload(event, this)">
+        <div class="dl-progress"></div>
+        <div class="dl-btn-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          下载
+        </div>
+      </a>
+    </div>
+
+    <div class="app-card" data-cat="games" data-name="示例游戏" data-dev="独立开发者" data-size="95MB" data-desc="休闲益智游戏，无内购无广告，适合所有年龄段。" data-apk="apks/game.apk">
+      <div class="app-icon">🎮</div>
+      <div class="app-info">
+        <div class="app-name">示例游戏</div>
+        <div class="app-meta">
+          <span class="app-cat-tag">游戏</span>
+          <span class="app-size">95 MB</span>
+        </div>
+        <div class="stars">★★★★☆</div>
+      </div>
+      <a class="dl-btn" href="apks/game.apk" download="game.apk" onclick="onDownload(event, this)">
+        <div class="dl-progress"></div>
+        <div class="dl-btn-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          下载
+        </div>
+      </a>
+    </div>
+
+    <div class="app-card" data-cat="finance" data-name="记账本" data-dev="个人理财" data-size="8MB" data-desc="简洁好用的个人收支记录工具，数据本地存储，保护隐私。" data-apk="apks/budget.apk">
+      <div class="app-icon">💰</div>
+      <div class="app-info">
+        <div class="app-name">记账本</div>
+        <div class="app-meta">
+          <span class="app-cat-tag">金融</span>
+          <span class="app-size">8 MB</span>
+        </div>
+        <div class="stars">★★★★☆</div>
+      </div>
+      <a class="dl-btn" href="apks/budget.apk" download="budget.apk" onclick="onDownload(event, this)">
+        <div class="dl-progress"></div>
+        <div class="dl-btn-label">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+          下载
+        </div>
+      </a>
+    </div>
+
+  </div>
+
+  <div id="empty-state">
+    <div class="empty-icon">🔍</div>
+    没有找到相关应用
+  </div>
+
+</main>
+
+<!-- ── App Detail Bottom Sheet ── -->
+<div id="sheet-overlay" onclick="closeSheet()"></div>
+<div id="bottom-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-icon-row">
+    <div class="sheet-app-icon" id="s-icon"></div>
+    <div>
+      <div class="sheet-app-name" id="s-name"></div>
+      <div class="sheet-app-dev" id="s-dev"></div>
+      <div class="sheet-app-meta" id="s-meta"></div>
+    </div>
+  </div>
+  <div class="sheet-desc" id="s-desc"></div>
+  <a class="sheet-dl-btn" id="s-dl" href="#" download>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    下载 APK
+  </a>
+</div>
+
+<!-- ── Bottom Nav ── -->
+<nav>
+  <button class="nav-item active">
+    <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
+    首页
+  </button>
+  <button class="nav-item" onclick="toggleHowto()">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    安装说明
+  </button>
+  <button class="nav-item" onclick="showInstallGuide()">
+    <svg viewBox="0 0 24 24"><path d="M12 2v13M8 11l4 4 4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+    添加桌面
+  </button>
+</nav>
+
+<script>
+  /* ── Service Worker 注册 ── */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(console.error);
+  }
+
+  /* ── PWA Install (beforeinstallprompt) ── */
+  let deferredPrompt = null;
+  let installHandled = false;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    /* 显示自定义安装横幅 */
+    document.getElementById('install-banner').classList.add('show');
+    document.getElementById('samsung-guide').classList.remove('show');
+  });
+
+  document.getElementById('install-btn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      document.getElementById('install-banner').classList.remove('show');
+      installHandled = true;
+    }
+    deferredPrompt = null;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('install-banner').classList.remove('show');
+    document.getElementById('samsung-guide').classList.remove('show');
+  });
+
+  /* 若 2 秒内没触发 beforeinstallprompt，显示手动引导
+     （三星浏览器在某些旧版或已安装状态不会触发该事件） */
+  setTimeout(() => {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone;
+    if (!deferredPrompt && !installHandled && !isStandalone) {
+      /* 检测是否是三星浏览器 */
+      const isSamsung = /SamsungBrowser/i.test(navigator.userAgent);
+      if (isSamsung) {
+        document.getElementById('samsung-guide').classList.add('show');
+      }
+    }
+  }, 2000);
+
+  /* ── 搜索过滤 ── */
+  const cards = Array.from(document.querySelectorAll('.app-card'));
+  const emptyState = document.getElementById('empty-state');
+
+  document.getElementById('search').addEventListener('input', filterApps);
+
+  /* ── 分类过滤 ── */
+  document.getElementById('cats').addEventListener('click', e => {
+    const btn = e.target.closest('.cat');
+    if (!btn) return;
+    document.querySelectorAll('.cat').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    filterApps();
+  });
+
+  function filterApps() {
+    const query = document.getElementById('search').value.trim().toLowerCase();
+    const activeCat = document.querySelector('.cat.active')?.dataset.cat || 'all';
+    let visible = 0;
+    cards.forEach(card => {
+      const name = card.dataset.name.toLowerCase();
+      const cat  = card.dataset.cat;
+      const matchCat  = activeCat === 'all' || cat === activeCat;
+      const matchText = !query || name.includes(query);
+      const show = matchCat && matchText;
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    emptyState.style.display = visible === 0 ? 'block' : 'none';
+  }
+
+  /* ── 点击卡片打开详情 ── */
+  cards.forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.closest('.dl-btn')) return; /* 点下载按钮不弹 sheet */
+      openSheet(card);
+    });
+  });
+
+  function openSheet(card) {
+    document.getElementById('s-icon').textContent = card.querySelector('.app-icon').textContent;
+    document.getElementById('s-name').textContent = card.dataset.name;
+    document.getElementById('s-dev').textContent  = card.dataset.dev;
+    document.getElementById('s-meta').textContent = `版本 最新  •  ${card.dataset.size}`;
+    document.getElementById('s-desc').textContent = card.dataset.desc;
+    const dlBtn = document.getElementById('s-dl');
+    dlBtn.href = card.dataset.apk;
+    dlBtn.download = card.dataset.apk.split('/').pop();
+    dlBtn.onclick = () => { onDownload(null, card.querySelector('.dl-btn')); closeSheet(); };
+    document.getElementById('sheet-overlay').classList.add('show');
+    requestAnimationFrame(() => document.getElementById('bottom-sheet').classList.add('open'));
+  }
+
+  function closeSheet() {
+    document.getElementById('bottom-sheet').classList.remove('open');
+    setTimeout(() => document.getElementById('sheet-overlay').classList.remove('show'), 350);
+  }
+
+  /* ── 下载按钮交互 ── */
+  function onDownload(event, btn) {
+    if (btn.classList.contains('downloading') || btn.classList.contains('done')) return;
+
+    /* 显示安装说明 */
+    document.getElementById('howto-banner').classList.add('show');
+
+    btn.classList.add('downloading');
+    const progress = btn.querySelector('.dl-progress');
+    const label    = btn.querySelector('.dl-btn-label');
+    label.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg> 下载中…';
+
+    /* 模拟进度条（实际由浏览器接管下载，此处仅做视觉反馈） */
+    let pct = 0;
+    const timer = setInterval(() => {
+      pct = Math.min(pct + Math.random() * 18, 95);
+      progress.style.width = pct + '%';
+    }, 400);
+
+    /* 5 秒后标记完成（实际下载由浏览器独立管理） */
+    setTimeout(() => {
+      clearInterval(timer);
+      progress.style.width = '100%';
+      btn.classList.remove('downloading');
+      btn.classList.add('done');
+      label.innerHTML = '✓ 已发送到通知栏';
+    }, 5000);
+  }
+
+  /* ── 安装说明 toggle ── */
+  function toggleHowto() {
+    const b = document.getElementById('howto-banner');
+    b.classList.toggle('show');
+  }
+
+  /* ── 手动触发安装引导 ── */
+  function showInstallGuide() {
+    if (deferredPrompt) {
+      /* 有 prompt：直接触发 */
+      deferredPrompt.prompt();
+    } else {
+      /* 无 prompt：显示手动引导 */
+      document.getElementById('samsung-guide').classList.add('show');
+      document.getElementById('top-area').scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+</script>
+</body>
+</html>
